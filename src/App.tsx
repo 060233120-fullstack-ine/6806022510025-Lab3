@@ -25,10 +25,99 @@
 // ผู้ยืมของแอปนี้ ลบ // ข้างหน้าเมื่อเริ่ม CP2
 // const USER_ID = "ก้อง";
 
+import { useState } from "react";
+import { useDocumentTitle } from "./hooks/useDocumentTitle.ts";
+import type { Equipment } from "./types";
+import { EquipmentList } from "./components/EquipmentList";
+import { AddForm } from "./components/AddForm";
+import { loadItems, saveItems } from "./data/store.ts";
+import {
+  addItem,
+  borrowItem,
+  listAvailable,
+  removeItem,
+  returnItem,
+} from "./domain/borrowRules.ts";
+
+const USER_ID = "ก้อง";
+
 export default function App() {
+  const [items, setItems] = useState<Equipment[]>(loadItems);
+  const [message, setMessage] = useState("");
+  const [open, setOpen] = useState(true); // CP4 ข้อ 2
+  const availableCount = listAvailable(items).length;
+
+  // CP4 ข้อ 1: ตั้งชื่อแท็บตามจำนวนที่ว่าง
+  useDocumentTitle(`ว่าง ${availableCount} ชิ้น`);
+
+  function handleBorrow(id: number) {
+    try {
+      const next = borrowItem(items, id, USER_ID);
+      setItems(next);
+      saveItems(next);
+      setMessage("");
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  function handleReturn(id: number) {
+    try {
+      const next = returnItem(items, id);
+      setItems(next);
+      saveItems(next);
+      setMessage("");
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  function handleRemove(id: number) {
+    try {
+      const next = removeItem(items, id);
+      setItems(next);
+      saveItems(next);
+      setMessage("");
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  function handleAdd(name: string): boolean {
+    try {
+      const next = addItem(items, name);
+      setItems(next);
+      saveItems(next);
+      setMessage("");
+      return true;
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : String(err));
+      return false;
+    }
+  }
+
   return (
     <main>
       <h1>ระบบยืม-คืนอุปกรณ์</h1>
+      <p>
+        มีอุปกรณ์ {items.length} รายการ · ว่าง {availableCount}
+      </p>
+
+      {/* CP4 ข้อ 2 */}
+      <button type="button" onClick={() => setOpen((prev) => !prev)}>
+        {open ? "ซ่อนฟอร์ม" : "เปิดฟอร์ม"}
+      </button>
+
+      {open && <AddForm onAdd={handleAdd} />}
+
+      {message && <p role="alert">{message}</p>}
+
+      <EquipmentList
+        items={items}
+        onBorrow={handleBorrow}
+        onReturn={handleReturn}
+        onRemove={handleRemove}
+      />
     </main>
   );
 }
